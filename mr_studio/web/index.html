@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MR Studio</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.png">
+</head>
+<body>
+<header class="topbar">
+  <button class="brand" id="go-home" title="처음 화면">
+    <span class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M4 14v-4M8 18V6M12 15V9M16 20V4M20 14v-4"/></svg>
+    </span>
+    MR Studio
+  </button>
+  <div class="crumb" id="crumb"></div>
+  <div class="device" id="device" title="처리 장치"></div>
+</header>
+
+<main>
+  <!-- Home: drop a file, see earlier songs -->
+  <section id="view-home" class="view">
+    <label class="dropzone" id="dropzone">
+      <input type="file" id="file-input" accept="audio/*,video/*,.mp3,.wav,.flac,.m4a,.aac,.ogg,.opus,.aiff,.aif,.wma,.mp4,.mov,.mkv,.webm" hidden>
+      <div class="drop-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      </div>
+      <div class="drop-title">음악 파일을 여기로 끌어다 놓으세요</div>
+      <div class="drop-sub">또는 <span class="link">파일 선택</span> · MP3, WAV, FLAC, M4A, 동영상(MP4 등)</div>
+      <div class="upload-bar hidden" id="upload-bar"><div></div></div>
+    </label>
+    <p class="note">모든 처리는 이 컴퓨터 안에서 이뤄져요. 음악 파일이 인터넷으로 전송되지 않아요.</p>
+
+    <div class="recent" id="recent-wrap">
+      <h2>작업한 곡</h2>
+      <ul id="recent-list"></ul>
+      <p class="empty hidden" id="recent-empty">아직 작업한 곡이 없어요.</p>
+    </div>
+  </section>
+
+  <!-- Setup: choose what to separate -->
+  <section id="view-setup" class="view hidden">
+    <div class="card setup">
+      <div class="file-head">
+        <div class="file-icon" aria-hidden="true">♪</div>
+        <div>
+          <div class="file-name" id="setup-name"></div>
+          <div class="file-meta" id="setup-meta"></div>
+        </div>
+      </div>
+
+      <div class="opt">
+        <div class="opt-title">박수·관중 소리 <span class="badge">중요</span></div>
+        <div class="seg" data-opt="crowd">
+          <button data-v="on" class="on"><b>분리하기</b><small>박수·환호·관중 소리를 따로 빼냄 (라이브 음원 추천)</small></button>
+          <button data-v="off"><b>분리 안 함</b><small>박수 소리가 없는 스튜디오 음원일 때 (더 빠름)</small></button>
+        </div>
+      </div>
+
+      <div class="opt">
+        <div class="opt-title">악기 분리</div>
+        <div class="seg" data-opt="instruments">
+          <button data-v="6" class="on"><b>6가지</b><small>보컬·드럼·베이스·기타·피아노·그 외</small></button>
+          <button data-v="4"><b>4가지 (고음질)</b><small>보컬·드럼·베이스·그 외</small></button>
+          <button data-v="none"><b>보컬 / MR만</b><small>가장 빠름</small></button>
+        </div>
+      </div>
+
+      <div class="opt">
+        <div class="opt-title">처리 방식</div>
+        <div class="seg" data-opt="quality">
+          <button data-v="high" class="on"><b>고품질</b><small>시간이 더 걸리지만 더 깨끗함</small></button>
+          <button data-v="fast"><b>빠르게</b><small>미리 들어보기용</small></button>
+        </div>
+      </div>
+
+      <div class="estimate" id="estimate"></div>
+      <div class="actions">
+        <button class="btn ghost" id="setup-cancel">취소</button>
+        <button class="btn primary" id="start">분리 시작</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Progress -->
+  <section id="view-progress" class="view hidden">
+    <div class="card progress">
+      <div class="file-name" id="prog-name"></div>
+      <ol class="stages" id="stages"></ol>
+      <div class="bigbar"><div id="bigbar-fill"></div></div>
+      <div class="prog-row">
+        <span id="prog-pct">0%</span>
+        <span id="prog-time"></span>
+      </div>
+      <div class="prog-detail" id="prog-detail"></div>
+      <div class="prog-error hidden" id="prog-error"></div>
+      <div class="actions">
+        <button class="btn ghost" id="prog-cancel">취소</button>
+        <button class="btn primary hidden" id="prog-retry">설정으로 돌아가기</button>
+      </div>
+      <p class="note">처리하는 동안 다른 일을 해도 괜찮아요. 이 창만 닫지 마세요.</p>
+    </div>
+  </section>
+
+  <!-- Editor -->
+  <section id="view-editor" class="view hidden">
+    <div class="toolbar">
+      <div class="transport">
+        <button class="round" id="play" title="재생 / 일시정지 (스페이스바)">
+          <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <svg class="i-pause hidden" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+        </button>
+        <button class="round small" id="rewind" title="처음으로">
+          <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>
+        </button>
+        <div class="clock"><span id="t-now">0:00</span><span class="dim"> / <span id="t-total">0:00</span></span></div>
+        <button class="chip" id="ab" title="분리 전 원본 소리와 비교">원본 듣기</button>
+        <span class="busy hidden" id="busy"><span class="spinner sm"></span>트랙 불러오는 중</span>
+      </div>
+      <div class="presets">
+        <span class="dim">빠른 설정</span>
+        <button class="chip accent" data-preset="mr">MR 만들기</button>
+        <button class="chip" data-preset="noclap">박수만 제거</button>
+        <button class="chip" data-preset="vocal">보컬만</button>
+        <button class="chip" data-preset="reset">모두 켜기</button>
+      </div>
+    </div>
+
+    <div class="tracks" id="tracks">
+      <div class="ruler-row">
+        <div class="ruler-pad"></div>
+        <canvas class="ruler" id="ruler"></canvas>
+      </div>
+      <div id="track-rows"></div>
+      <div class="playhead" id="playhead"></div>
+      <div class="loading hidden" id="loading"><div class="spinner"></div><span id="loading-text">소리 불러오는 중…</span></div>
+    </div>
+
+    <div class="export card">
+      <div class="export-left">
+        <div class="export-title">저장하기</div>
+        <div class="export-desc" id="export-desc">지금 들리는 그대로 저장해요.</div>
+      </div>
+      <select id="format"></select>
+      <button class="btn ghost" id="export-stems" title="모든 트랙을 각각 따로 저장">트랙별로 저장</button>
+      <button class="btn primary" id="export-mix">지금 소리 저장</button>
+    </div>
+    <div class="export-result hidden" id="export-result"></div>
+  </section>
+</main>
+
+<div class="toast hidden" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

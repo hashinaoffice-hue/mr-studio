@@ -1,0 +1,124 @@
+name: Build installers
+
+# Runs when you push a version tag (e.g. v1.0.0) and publishes a GitHub Release with
+# the installers attached. You can also start it by hand from the Actions tab.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: windows-x64
+          - os: macos-14
+            target: macos-arm64
+          - os: ubuntu-22.04
+            target: linux-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Version
+        id: ver
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then v="${GITHUB_REF_NAME#v}"; else v="1.0.0-dev"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      # The CPU build of PyTorch is about a tenth of the size of the default CUDA build.
+      - name: Install PyTorch (CPU)
+        if: runner.os != 'macOS'
+        run: python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt pyinstaller
+
+      - name: Linux system libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libsndfile1
+
+      - name: Self-test (source)
+        run: python run.py --selftest
+
+      - name: Build app
+        run: pyinstaller --noconfirm --distpath dist --workpath build packaging/mr_studio.spec
+
+      # ---------------- Windows ----------------
+      - name: Self-test (built app, Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\MR Studio\MR Studio.exe" -ArgumentList "--selftest" -Wait -PassThru
+          Get-Content "$env:LOCALAPPDATA\MR Studio\selftest.log"
+          if ($p.ExitCode -ne 0) { exit 1 }
+
+      - name: Installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          try { Invoke-WebRequest -Uri "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/Korean.isl" -OutFile "packaging\Korean.isl" } catch { Write-Host "Korean language file unavailable; English only" }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.ver.outputs.version }}" packaging\installer.iss
+          Get-ChildItem dist\*.exe
+
+      # ---------------- macOS ----------------
+      - name: Self-test (built app, macOS)
+        if: runner.os == 'macOS'
+        run: |
+          "dist/MR Studio.app/Contents/MacOS/MR Studio" --selftest
+
+      - name: Disk image (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          codesign --force --deep --sign - "dist/MR Studio.app"
+          mkdir -p dmg && cp -R "dist/MR Studio.app" dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname "MR Studio" -srcfolder dmg -ov -format UDZO "dist/MR-Studio-${{ steps.ver.outputs.version }}-mac-arm64.dmg"
+
+      # ---------------- Linux ----------------
+      - name: Self-test and archive (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          "dist/MR Studio/MR Studio" --selftest
+          tar -czf "dist/MR-Studio-${{ steps.ver.outputs.version }}-linux-x64.tar.gz" -C dist "MR Studio"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MR-Studio-${{ matrix.target }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.tar.gz
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          body: |
+            ## 다운로드
+            - **Windows**: `MR-Studio-Setup-*.exe` 실행 → 설치
+            - **Mac (M1 이후 Apple 칩)**: `.dmg` 열기 → MR Studio를 Applications로 끌어다 놓기 → 처음 한 번은 앱을 **우클릭 → 열기**
+            - **Linux**: `.tar.gz` 압축 풀고 `MR Studio` 실행
+
+            처음 분리할 때 AI 모델(최대 약 2GB)을 한 번만 내려받아요. 그다음부터는 인터넷 없이 동작해요.

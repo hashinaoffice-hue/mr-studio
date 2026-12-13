@@ -63,21 +63,15 @@ AI 분리는 100% 완벽하지는 않아요. 보컬과 악기가 같은 음을 �
 
 ## 설치 파일 만들기 (GitHub Actions, 무료)
 
-1. 이 폴더를 GitHub 저장소에 올려요.
-2. 버전 태그를 붙여서 올려요.
-   ```bash
-   git tag v1.0.0
-   ```
-   ```bash
-   git push origin v1.0.0
-   ```
-3. 저장소의 **Actions** 탭에서 빌드가 끝나면(약 20~40분) **Releases**에 설치 파일이 올라와요.
+1. 이 폴더를 GitHub 저장소의 `main` 브랜치에 올려요.
+2. 올릴 때마다 **Actions** 탭에서 자동으로 빌드돼요(약 20~40분).
+3. `mr_studio/__init__.py`의 버전(`__version__`)이 처음 나온 번호면 **Releases**에 설치 파일이 올라와요.
+   업데이트를 배포하려면 버전 숫자를 올려서(예: `1.0.1`) 다시 올리면 돼요.
    - `MR-Studio-Setup-1.0.0.exe` (Windows)
    - `MR-Studio-1.0.0-mac-arm64.dmg` (Mac, Apple 칩)
    - `MR-Studio-1.0.0-linux-x64.tar.gz` (Linux)
 
-태그 없이 시험 빌드만 하려면 Actions 탭 → **Build installers** → **Run workflow**를 누르세요.
-결과는 해당 실행 화면의 **Artifacts**에서 받을 수 있어요.
+버전 숫자를 그대로 두고 올리면 릴리스는 새로 만들지 않고, 빌드 결과만 해당 실행 화면의 **Artifacts**에 남아요.
 
 ### 처음 실행할 때 보안 경고
 

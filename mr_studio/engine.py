@@ -31,7 +31,7 @@ from . import audio_io, paths
 MODELS = {
     "crowd": "mel_band_roformer_crowd_aufr33_viperx_sdr_8.7144.ckpt",
     # Mel-Band RoFormer by Kimberley Jensen: higher published vocal score (SDR 12.60 vs 11.77)
-    # than BS-RoFormer 1297 and about 3x faster on CPU.
+    # than BS-RoFormer 1297 and 2.3x faster on CPU (3.3x vs 7.6x real time, 4 cores).
     "vocals_high": "vocals_mel_band_roformer.ckpt",
     "vocals_fast": "Kim_Vocal_2.onnx",
     "inst4": "htdemucs_ft.yaml",
@@ -86,9 +86,9 @@ def plan(options):
     """The stages a job goes through, with rough relative cost for the progress bar."""
     stages = [{"key": "load", "label": "파일 불러오기", "weight": 1}]
     if options.get("crowd") == "on":
-        stages.append({"key": "crowd", "label": "박수·관중 소리 분리", "weight": 30})
+        stages.append({"key": "crowd", "label": "박수·관중 소리 분리", "weight": 32})
     # Weights follow measured CPU speed (seconds of work per second of music).
-    stages.append({"key": "vocals", "label": "보컬 분리", "weight": 25 if options.get("quality") != "fast" else 6})
+    stages.append({"key": "vocals", "label": "보컬 분리", "weight": 33 if options.get("quality") != "fast" else 6})
     if options.get("instruments") in ("4", "6"):
         w = 30 if options["instruments"] == "4" else 6
         if options.get("quality") == "fast":

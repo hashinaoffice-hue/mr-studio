@@ -216,7 +216,7 @@ function showSetup() {
 // Rough speed of each step, in seconds of work per second of music (measured on a 4-core CPU).
 const COST = {
   crowd: { on: 2.7, off: 0 },
-  vocals: { high: 6.5, fast: 0.6 },
+  vocals: { high: 2.3, fast: 0.6 },
   instruments: { "6": { high: 0.6, fast: 0.3 }, "4": { high: 3.0, fast: 1.5 }, none: { high: 0, fast: 0 } },
 };
 

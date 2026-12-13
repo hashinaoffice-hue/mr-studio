@@ -30,7 +30,9 @@ from . import audio_io, paths
 # Model files (all free, downloaded once on first use).
 MODELS = {
     "crowd": "mel_band_roformer_crowd_aufr33_viperx_sdr_8.7144.ckpt",
-    "vocals_high": "model_bs_roformer_ep_317_sdr_12.9755.ckpt",
+    # Mel-Band RoFormer by Kimberley Jensen: higher published vocal score (SDR 12.60 vs 11.77)
+    # than BS-RoFormer 1297 and about 3x faster on CPU.
+    "vocals_high": "vocals_mel_band_roformer.ckpt",
     "vocals_fast": "Kim_Vocal_2.onnx",
     "inst4": "htdemucs_ft.yaml",
     "inst6": "htdemucs_6s.yaml",
@@ -39,7 +41,7 @@ MODELS = {
 # Approximate download sizes, so the UI can say how much will be fetched.
 MODEL_FILES = {
     "crowd": (["mel_band_roformer_crowd_aufr33_viperx_sdr_8.7144.ckpt"], 913),
-    "vocals_high": (["model_bs_roformer_ep_317_sdr_12.9755.ckpt"], 639),
+    "vocals_high": (["vocals_mel_band_roformer.ckpt"], 913),
     "vocals_fast": (["Kim_Vocal_2.onnx"], 67),
     "inst4": (["f7e0c4bc-ba3fe64a.th", "d12395a8-e57c48e6.th", "92cfc3b6-ef3bcb9c.th", "04573f0d-f3cf25b2.th"], 337),
     "inst6": (["5c90dfd2-34c22ccb.th"], 55),
@@ -86,7 +88,7 @@ def plan(options):
     if options.get("crowd") == "on":
         stages.append({"key": "crowd", "label": "박수·관중 소리 분리", "weight": 30})
     # Weights follow measured CPU speed (seconds of work per second of music).
-    stages.append({"key": "vocals", "label": "보컬 분리", "weight": 65 if options.get("quality") != "fast" else 6})
+    stages.append({"key": "vocals", "label": "보컬 분리", "weight": 25 if options.get("quality") != "fast" else 6})
     if options.get("instruments") in ("4", "6"):
         w = 30 if options["instruments"] == "4" else 6
         if options.get("quality") == "fast":
